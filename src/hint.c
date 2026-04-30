@@ -237,7 +237,8 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 
 static int sift()
 {
-	int gap, hint_sz;
+	int gap;
+	int w, h;
 	int rows, cols;
 	char chars[MAX_HINTS];
 	int x, y;
@@ -254,17 +255,17 @@ static int sift()
 	platform->screen_get_dimensions(scr, &sw, &sh);
 
 	gap = (config_get_int("hint2_gap_size") * sh) / 1000;
-	hint_sz = (config_get_int("hint2_size") * sh) / 1000;
+	get_hint_size(scr, &w, &h);
 
-	x -= ((hint_sz + gap) * cols) / 2;
-	y -= ((hint_sz + gap) * rows) / 2;
+	x -= ((w + gap) * cols) / 2;
+	y -= ((h + gap) * rows) / 2;
 
 	for (row = 0; row < rows; row++) {
 		for (col = 0; col < cols; col++) {
-			hints[n].x = x + (hint_sz + gap) * col;
-			hints[n].y = y + (hint_sz + gap) * row;
-			hints[n].w = hint_sz;
-			hints[n].h = hint_sz;
+			hints[n].x = x + (w + gap) * col;
+			hints[n].y = y + (h + gap) * row;
+			hints[n].w = w;
+			hints[n].h = h;
 			hints[n].label[0] = chars[row * cols + col];
 			hints[n].label[1] = 0;
 			n++;
