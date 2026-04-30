@@ -82,18 +82,20 @@ static size_t generate_fullscreen_hints(screen_t scr, struct hint *hints)
 	int sw, sh;
 	int w, h;
 	int macro_row, macro_col, micro_row, micro_col;
-	int rows, cols;
+	int mrows, mcols, srows, scols;
 	int total_rows, total_cols;
-	char chars[MAX_HINTS];
+	char mchars[MAX_HINTS], schars[MAX_HINTS];
 	size_t n = 0;
 	int colgap, rowgap;
 	int x_offset, y_offset;
 
-	if (parse_layout(config_get("hint_layout"), &rows, &cols, chars))
+	if (parse_layout(config_get("hint_layout"), &mrows, &mcols, mchars))
+		return 0;
+	if (parse_layout(config_get("hint_sub_layout"), &srows, &scols, schars))
 		return 0;
 
-	total_rows = rows * rows;
-	total_cols = cols * cols;
+	total_rows = mrows * srows;
+	total_cols = mcols * scols;
 
 	get_hint_size(scr, &w, &h);
 	platform->screen_get_dimensions(scr, &sw, &sh);
@@ -104,20 +106,20 @@ static size_t generate_fullscreen_hints(screen_t scr, struct hint *hints)
 	x_offset = (sw - total_cols * w - (total_cols - 1) * colgap) / 2;
 	y_offset = (sh - total_rows * h - (total_rows - 1) * rowgap) / 2;
 
-	for (macro_row = 0; macro_row < rows; macro_row++) {
-		for (micro_row = 0; micro_row < rows; micro_row++) {
-			for (macro_col = 0; macro_col < cols; macro_col++) {
-				for (micro_col = 0; micro_col < cols; micro_col++) {
-					int orow = macro_row * rows + micro_row;
-					int ocol = macro_col * cols + micro_col;
+	for (macro_row = 0; macro_row < mrows; macro_row++) {
+		for (micro_row = 0; micro_row < srows; micro_row++) {
+			for (macro_col = 0; macro_col < mcols; macro_col++) {
+				for (micro_col = 0; micro_col < scols; micro_col++) {
+					int orow = macro_row * srows + micro_row;
+					int ocol = macro_col * scols + micro_col;
 					struct hint *hint = &hints[n++];
 
 					hint->x = x_offset + ocol * (w + colgap);
 					hint->y = y_offset + orow * (h + rowgap);
 					hint->w = w;
 					hint->h = h;
-					hint->label[0] = chars[macro_row * cols + macro_col];
-					hint->label[1] = chars[micro_row * cols + micro_col];
+					hint->label[0] = mchars[macro_row * mcols + macro_col];
+					hint->label[1] = schars[micro_row * scols + micro_col];
 					hint->label[2] = 0;
 				}
 			}
