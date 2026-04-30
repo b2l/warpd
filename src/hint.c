@@ -14,8 +14,8 @@ static size_t nr_matched;
 
 char last_selected_hint[32];
 
-/* Macro-cell dimensions from the first-pass grid, used by sift. */
-static int saved_macro_w, saved_macro_h;
+/* First-pass cell dimensions, used to constrain sift grid. */
+static int saved_cell_w, saved_cell_h;
 
 static int parse_layout(const char *str, int *out_rows, int *out_cols,
 			char *out_chars)
@@ -114,8 +114,8 @@ static size_t generate_fullscreen_hints(screen_t scr, struct hint *hints)
 	x_offset = (sw - total_cols * w - (total_cols - 1) * colgap) / 2;
 	y_offset = (sh - total_rows * h - (total_rows - 1) * rowgap) / 2;
 
-	saved_macro_w = scols * w + (scols - 1) * colgap;
-	saved_macro_h = srows * h + (srows - 1) * rowgap;
+	saved_cell_w = w;
+	saved_cell_h = h;
 
 	for (macro_row = 0; macro_row < mrows; macro_row++) {
 		for (micro_row = 0; micro_row < srows; micro_row++) {
@@ -267,8 +267,9 @@ static int sift()
 	platform->mouse_get_position(&scr, &x, &y);
 	platform->screen_get_dimensions(scr, &sw, &sh);
 
-	gap = (config_get_int("hint2_gap_size") * sh) / 1000;
-	get_hint_size(scr, &w, &h);
+	gap = 1;
+	w = (saved_cell_w - (cols - 1) * gap) / cols;
+	h = (saved_cell_h - (rows - 1) * gap) / rows;
 
 	x -= ((w + gap) * cols) / 2;
 	y -= ((h + gap) * rows) / 2;
