@@ -138,9 +138,8 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 	char buf[32] = {0};
 	platform->input_grab_keyboard();
 
-	platform->mouse_hide();
-
 	const char *keys[] = {
+		"buttons",
 		"hint_exit",
 		"hint_undo_all",
 		"hint_undo",
@@ -162,6 +161,8 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 		if (config_input_match(ev, "hint_exit")) {
 			rc = -1;
 			break;
+		} else if ((rc = config_input_match(ev, "buttons"))) {
+			break;
 		} else if (config_input_match(ev, "hint_undo_all")) {
 			buf[0] = 0;
 		} else if (config_input_match(ev, "hint_undo")) {
@@ -178,7 +179,30 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 
 		filter(scr, buf);
 
-		if (nr_matched == 1) {
+		if (nr_matched > 1) {
+			size_t i;
+			int min_x, max_x, min_y, max_y;
+
+			min_x = matched[0].x;
+			max_x = matched[0].x + matched[0].w;
+			min_y = matched[0].y;
+			max_y = matched[0].y + matched[0].h;
+
+			for (i = 1; i < nr_matched; i++) {
+				if (matched[i].x < min_x)
+					min_x = matched[i].x;
+				if (matched[i].x + matched[i].w > max_x)
+					max_x = matched[i].x + matched[i].w;
+				if (matched[i].y < min_y)
+					min_y = matched[i].y;
+				if (matched[i].y + matched[i].h > max_y)
+					max_y = matched[i].y + matched[i].h;
+			}
+
+			platform->mouse_move(scr,
+					     (min_x + max_x) / 2,
+					     (min_y + max_y) / 2);
+		} else if (nr_matched == 1) {
 			int nx, ny;
 			struct hint *h = &matched[0];
 
@@ -204,7 +228,6 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 
 	platform->input_ungrab_keyboard();
 	platform->screen_clear(scr);
-	platform->mouse_show();
 
 	platform->commit();
 	return rc;
@@ -290,6 +313,7 @@ int hintspec_mode()
 int full_hint_mode(int second_pass)
 {
 	int mx, my;
+	int rc;
 	screen_t scr;
 	struct hint hints[MAX_HINTS];
 
@@ -298,13 +322,14 @@ int full_hint_mode(int second_pass)
 
 	nr_hints = generate_fullscreen_hints(scr, hints);
 
-	if (hint_selection(scr, hints, nr_hints))
-		return -1;
+	rc = hint_selection(scr, hints, nr_hints);
+	if (rc)
+		return rc;
 
 	if (second_pass)
 		return sift();
-	else
-		return 0;
+
+	return 0;
 }
 
 int history_hint_mode()

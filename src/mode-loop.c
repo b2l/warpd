@@ -11,13 +11,22 @@ int mode_loop(int initial_mode, int oneshot, int record_history)
 		config_input_whitelist(NULL, 0);
 
 		switch (mode) {
-		case MODE_HISTORY:
-			if (history_hint_mode() < 0)
-				goto exit;
+		case MODE_HISTORY: {
+			int btn = history_hint_mode();
 
+			if (btn < 0)
+				goto exit;
+			if (btn > 0) {
+				platform->mouse_click(btn);
+				if (oneshot) {
+					rc = btn;
+					goto exit;
+				}
+			}
 			ev = NULL;
 			mode = MODE_NORMAL;
 			break;
+		}
 		case MODE_HINTSPEC:
 			hintspec_mode();
 			break;
@@ -44,13 +53,22 @@ int mode_loop(int initial_mode, int oneshot, int record_history)
 
 			break;
 		case MODE_HINT2:
-		case MODE_HINT:
-			if (full_hint_mode(mode == MODE_HINT2) < 0)
-				goto exit;
+		case MODE_HINT: {
+			int btn = full_hint_mode(mode == MODE_HINT2);
 
+			if (btn < 0)
+				goto exit;
+			if (btn > 0) {
+				platform->mouse_click(btn);
+				if (oneshot) {
+					rc = btn;
+					goto exit;
+				}
+			}
 			ev = NULL;
 			mode = MODE_NORMAL;
 			break;
+		}
 		case MODE_GRID:
 			ev = grid_mode();
 			if (config_input_match(ev, "grid_exit"))
