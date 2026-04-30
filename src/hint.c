@@ -14,6 +14,38 @@ static size_t nr_matched;
 
 char last_selected_hint[32];
 
+static int parse_layout(const char *str, int *out_rows, int *out_cols,
+			char *out_chars)
+{
+	char buf[512];
+	char *tok;
+	int rows = 0;
+	int cols = 0;
+	int n = 0;
+
+	snprintf(buf, sizeof buf, "%s", str);
+
+	for (tok = strtok(buf, " "); tok; tok = strtok(NULL, " ")) {
+		int len = strlen(tok);
+
+		if (cols == 0)
+			cols = len;
+		else if (len != cols) {
+			fprintf(stderr,
+				"ERROR: layout rows must have equal length\n");
+			return -1;
+		}
+
+		memcpy(out_chars + n, tok, len);
+		n += len;
+		rows++;
+	}
+
+	*out_rows = rows;
+	*out_cols = cols;
+	return 0;
+}
+
 static void filter(screen_t scr, const char *s)
 {
 	size_t i;
@@ -49,47 +81,47 @@ static size_t generate_fullscreen_hints(screen_t scr, struct hint *hints)
 {
 	int sw, sh;
 	int w, h;
-	int i, j;
+	int macro_row, macro_col, micro_row, micro_col;
+	int rows, cols;
+	int total_rows, total_cols;
+	char chars[MAX_HINTS];
 	size_t n = 0;
+	int colgap, rowgap;
+	int x_offset, y_offset;
 
-	const char *chars = config_get("hint_chars");
+	if (parse_layout(config_get("hint_layout"), &rows, &cols, chars))
+		return 0;
+
+	total_rows = rows * rows;
+	total_cols = cols * cols;
+
 	get_hint_size(scr, &w, &h);
 	platform->screen_get_dimensions(scr, &sw, &sh);
 
-	const int nr = strlen(chars);
-	const int nc = strlen(chars);
+	colgap = sw / total_cols - w;
+	rowgap = sh / total_rows - h;
 
+	x_offset = (sw - total_cols * w - (total_cols - 1) * colgap) / 2;
+	y_offset = (sh - total_rows * h - (total_rows - 1) * rowgap) / 2;
 
-	const int colgap = sw / nc - w;
-	const int rowgap = sh / nr - h;
+	for (macro_row = 0; macro_row < rows; macro_row++) {
+		for (micro_row = 0; micro_row < rows; micro_row++) {
+			for (macro_col = 0; macro_col < cols; macro_col++) {
+				for (micro_col = 0; micro_col < cols; micro_col++) {
+					int orow = macro_row * rows + micro_row;
+					int ocol = macro_col * cols + micro_col;
+					struct hint *hint = &hints[n++];
 
-	const int x_offset = (sw - nc * w - (nc - 1) * colgap) / 2;
-	const int y_offset = (sh - nr * h - (nr - 1) * rowgap) / 2;
-
-	int x = x_offset;
-	int y = y_offset;
-
-	get_hint_size(scr, &w, &h);
-
-	for (i = 0; i < nc; i++) {
-		for (j = 0; j < nr; j++) {
-			struct hint *hint = &hints[n++];
-
-			hint->x = x;
-			hint->y = y;
-
-			hint->w = w;
-			hint->h = h;
-
-			hint->label[0] = chars[i];
-			hint->label[1] = chars[j];
-			hint->label[2] = 0;
-
-			y += rowgap + h;
+					hint->x = x_offset + ocol * (w + colgap);
+					hint->y = y_offset + orow * (h + rowgap);
+					hint->w = w;
+					hint->h = h;
+					hint->label[0] = chars[macro_row * cols + macro_col];
+					hint->label[1] = chars[micro_row * cols + micro_col];
+					hint->label[2] = 0;
+				}
+			}
 		}
-
-		y = y_offset;
-		x += colgap + w;
 	}
 
 	return n;
@@ -180,48 +212,38 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 
 static int sift()
 {
-	int gap = config_get_int("hint2_gap_size");
-	int hint_sz = config_get_int("hint2_size");
-
-	const char *chars = config_get("hint2_chars");
-	size_t chars_len= strlen(chars);
-
-	int grid_sz = config_get_int("hint2_grid_size");
-
+	int gap, hint_sz;
+	int rows, cols;
+	char chars[MAX_HINTS];
 	int x, y;
 	int sh, sw;
-
-	int col;
-	int row;
+	int row, col;
 	size_t n = 0;
 	screen_t scr;
-
 	struct hint hints[MAX_HINTS];
+
+	if (parse_layout(config_get("hint2_layout"), &rows, &cols, chars))
+		return -1;
 
 	platform->mouse_get_position(&scr, &x, &y);
 	platform->screen_get_dimensions(scr, &sw, &sh);
 
-	gap = (gap * sh) / 1000;
-	hint_sz = (hint_sz * sh) / 1000;
+	gap = (config_get_int("hint2_gap_size") * sh) / 1000;
+	hint_sz = (config_get_int("hint2_size") * sh) / 1000;
 
-	x -= ((hint_sz + (gap - 1)) * grid_sz) / 2;
-	y -= ((hint_sz + (gap - 1)) * grid_sz) / 2;
+	x -= ((hint_sz + gap) * cols) / 2;
+	y -= ((hint_sz + gap) * rows) / 2;
 
-	for (col = 0; col < grid_sz; col++)
-		for (row = 0; row < grid_sz; row++) {
-			size_t idx = (row * grid_sz) + col;
-
-			if (idx < chars_len) {
-				hints[n].x = x + (hint_sz + gap) * col;
-				hints[n].y = y + (hint_sz + gap) * row;
-
-				hints[n].w = hint_sz;
-				hints[n].h = hint_sz;
-				hints[n].label[0] = chars[idx];
-				hints[n].label[1] = 0;
-
-				n++;
-			}
+	for (row = 0; row < rows; row++) {
+		for (col = 0; col < cols; col++) {
+			hints[n].x = x + (hint_sz + gap) * col;
+			hints[n].y = y + (hint_sz + gap) * row;
+			hints[n].w = hint_sz;
+			hints[n].h = hint_sz;
+			hints[n].label[0] = chars[row * cols + col];
+			hints[n].label[1] = 0;
+			n++;
+		}
 	}
 
 	return hint_selection(scr, hints, n);
