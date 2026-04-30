@@ -59,16 +59,29 @@ void way_hint_draw(struct screen *scr, struct hint *hints, size_t n)
 	cairo_paint(cr);
 
 	for (i = 0; i < n; i++) {
+		double dim = hints[i].dimmed ? 0.3 : 1.0;
+
+		/* Background fill */
 		way_hex_to_rgba(bgcolor, &r, &g, &b, &a);
 		cairo_set_source_rgba(cr, r / 255.0, g / 255.0, b / 255.0,
-				      a / 255.0);
+				      (a / 255.0) * dim);
 		cairo_rectangle(cr, hints[i].x, hints[i].y, hints[i].w,
 				hints[i].h);
 		cairo_fill(cr);
 
+		/* Border */
 		way_hex_to_rgba(fgcolor, &r, &g, &b, &a);
 		cairo_set_source_rgba(cr, r / 255.0, g / 255.0, b / 255.0,
-				      a / 255.0);
+				      (a / 255.0) * dim * 0.5);
+		cairo_set_line_width(cr, 1.0);
+		cairo_rectangle(cr, hints[i].x + 0.5, hints[i].y + 0.5,
+				hints[i].w - 1, hints[i].h - 1);
+		cairo_stroke(cr);
+
+		/* Text */
+		way_hex_to_rgba(fgcolor, &r, &g, &b, &a);
+		cairo_set_source_rgba(cr, r / 255.0, g / 255.0, b / 255.0,
+				      (a / 255.0) * dim);
 
 		cairo_draw_text(cr, hints[i].label, hints[i].x, hints[i].y,
 				hints[i].w, hints[i].h);

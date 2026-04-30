@@ -36,6 +36,7 @@ struct hint {
 	int w;
 	int h;
 
+	uint8_t dimmed;
 	char label[16];
 };
 
