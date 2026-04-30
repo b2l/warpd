@@ -261,8 +261,20 @@ static int sift()
 	platform->screen_get_dimensions(scr, &sw, &sh);
 
 	gap = (config_get_int("hint2_gap_size") * sh) / 1000;
-	w = (saved_macro_w - (cols - 1) * gap) / cols;
-	h = (saved_macro_h - (rows - 1) * gap) / rows;
+	get_hint_size(scr, &w, &h);
+
+	{
+		int max_w = (saved_macro_w - (cols - 1) * gap) / cols;
+		int max_h = (saved_macro_h - (rows - 1) * gap) / rows;
+
+		if (max_w * h < max_h * w) {
+			h = h * max_w / w;
+			w = max_w;
+		} else {
+			w = w * max_h / h;
+			h = max_h;
+		}
+	}
 
 	x -= ((w + gap) * cols) / 2;
 	y -= ((h + gap) * rows) / 2;
