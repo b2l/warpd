@@ -63,6 +63,8 @@ void daemon_loop(const char *config_path)
 			int ret = full_hint_mode(1);
 			if (ret > 0)
 				platform->mouse_click(ret);
+			else if (ret == 0)
+				platform->mouse_click(1);
 			continue;
 		} else if (config_input_match(ev, "hint_oneshot_key")) {
 			int ret = full_hint_mode(0);

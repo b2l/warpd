@@ -221,6 +221,8 @@ struct input_event *normal_mode(struct input_event *start_ev, int oneshot)
 				hist_add(mx, my);
 				histfile_add(mx, my);
 				platform->mouse_click(btn);
+				ev = NULL;
+				goto exit;
 			}
 		}
 	next:
