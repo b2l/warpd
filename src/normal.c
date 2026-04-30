@@ -82,7 +82,6 @@ struct input_event *normal_mode(struct input_event *start_ev, int oneshot)
 		"history",
 		"left",
 		"middle",
-		"oneshot_buttons",
 		"print",
 		"right",
 		"screen",
@@ -222,25 +221,6 @@ struct input_event *normal_mode(struct input_event *start_ev, int oneshot)
 				hist_add(mx, my);
 				histfile_add(mx, my);
 				platform->mouse_click(btn);
-			} else if ((btn = config_input_match(ev, "oneshot_buttons"))) {
-				hist_add(mx, my);
-				platform->mouse_click(btn);
-
-				const int timeout = config_get_int("oneshot_timeout");
-
-				while (1) {
-					struct input_event *ev = platform->input_next_event(timeout);
-
-					if (!ev)
-						break;
-
-					if (ev && ev->pressed &&
-						config_input_match(ev, "oneshot_buttons")) {
-						platform->mouse_click(btn);
-					}
-				}
-
-				goto exit;
 			}
 		}
 	next:

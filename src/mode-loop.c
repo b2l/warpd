@@ -43,9 +43,6 @@ int mode_loop(int initial_mode, int oneshot, int record_history)
 				mode = MODE_GRID;
 			else if (config_input_match(ev, "screen"))
 				mode = MODE_SCREEN_SELECTION;
-			else if ((rc = config_input_match(ev, "oneshot_buttons")) || !ev) {
-				goto exit;
-			}
 			else if (config_input_match(ev, "exit") || !ev) {
 				rc = 0;
 				goto exit;

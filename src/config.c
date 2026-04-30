@@ -33,8 +33,6 @@ static struct {
 	{ "decelerator", "d", "Decrease the speed of the pointer while held.", OPT_KEY },
 	{ "buttons", "space S-space C-space",  "A space separated list of mouse buttons (2 is middle click).", OPT_BUTTON },
 	{ "drag_button", "1", "The mouse buttton used for dragging.", OPT_INT },
-	{ "oneshot_buttons", "n - /", "Oneshot mouse buttons (deactivate on click).", OPT_BUTTON },
-
 	{ "print", "p", "Print the current mouse coordinates to stdout (useful for scripts).", OPT_KEY },
 	{ "history", ";", "Activate hint history mode while in normal mode.", OPT_KEY },
 	{ "hint", "x", "Activate hint mode while in normal mode (mnemonic: x marks the spot?).", OPT_KEY },
@@ -64,7 +62,6 @@ static struct {
 	{ "decelerator_speed", "50", "Pointer speed while decelerator is depressed.", OPT_INT },
 	{ "acceleration", "700", "Pointer acceleration in pixels/second^2.", OPT_INT },
 	{ "accelerator_acceleration", "2900", "Pointer acceleration while the accelerator is depressed.", OPT_INT },
-	{ "oneshot_timeout", "300", "The length of time in milliseconds to wait for a second click after a oneshot key has been pressed.", OPT_INT },
 	{ "hist_hint_size", "2", "History hint size as a percentage of screen height.", OPT_INT },
 	{ "grid_nr", "2", "The number of rows in the grid.", OPT_INT },
 	{ "grid_nc", "2", "The number of columns in the grid.", OPT_INT },
