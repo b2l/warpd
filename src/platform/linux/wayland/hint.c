@@ -69,22 +69,34 @@ void way_hint_draw(struct screen *scr, struct hint *hints, size_t n)
 				hints[i].h);
 		cairo_fill(cr);
 
-		/* Border */
+		/* Border (1px, shared between adjacent cells) */
 		way_hex_to_rgba(fgcolor, &r, &g, &b, &a);
 		cairo_set_source_rgba(cr, r / 255.0, g / 255.0, b / 255.0,
-				      (a / 255.0) * dim * 0.5);
+				      (a / 255.0) * dim * 0.4);
 		cairo_set_line_width(cr, 1.0);
 		cairo_rectangle(cr, hints[i].x + 0.5, hints[i].y + 0.5,
 				hints[i].w - 1, hints[i].h - 1);
 		cairo_stroke(cr);
 
-		/* Text */
+		/* Text (sized by tw/th, centered in cell) */
 		way_hex_to_rgba(fgcolor, &r, &g, &b, &a);
 		cairo_set_source_rgba(cr, r / 255.0, g / 255.0, b / 255.0,
 				      (a / 255.0) * dim);
 
-		cairo_draw_text(cr, hints[i].label, hints[i].x, hints[i].y,
-				hints[i].w, hints[i].h);
+		{
+			int ptsz = calculate_font_size(cr,
+						       hints[i].tw,
+						       hints[i].th);
+			cairo_text_extents_t extents;
+
+			cairo_set_font_size(cr, ptsz);
+			cairo_text_extents(cr, hints[i].label, &extents);
+
+			cairo_move_to(cr,
+				      hints[i].x + (hints[i].w - extents.width) / 2,
+				      hints[i].y - extents.y_bearing + (hints[i].h - extents.height) / 2);
+			cairo_show_text(cr, hints[i].label);
+		}
 	}
 
 	scr->hints = create_surface(scr, 0, 0, scr->w, scr->h, 0);

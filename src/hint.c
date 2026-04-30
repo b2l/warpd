@@ -86,7 +86,7 @@ static void get_hint_size(screen_t scr, int *w, int *h)
 static size_t generate_fullscreen_hints(screen_t scr, struct hint *hints)
 {
 	int sw, sh;
-	int w, h;
+	int w, h, tw, th;
 	int macro_row, macro_col, micro_row, micro_col;
 	int mrows, mcols, srows, scols;
 	int total_rows, total_cols;
@@ -103,11 +103,13 @@ static size_t generate_fullscreen_hints(screen_t scr, struct hint *hints)
 	total_rows = mrows * srows;
 	total_cols = mcols * scols;
 
-	get_hint_size(scr, &w, &h);
 	platform->screen_get_dimensions(scr, &sw, &sh);
 
-	colgap = sw / total_cols - w;
-	rowgap = sh / total_rows - h;
+	get_hint_size(scr, &tw, &th);
+	colgap = 1;
+	rowgap = 1;
+	w = sw / total_cols - colgap;
+	h = sh / total_rows - rowgap;
 
 	x_offset = (sw - total_cols * w - (total_cols - 1) * colgap) / 2;
 	y_offset = (sh - total_rows * h - (total_rows - 1) * rowgap) / 2;
@@ -127,6 +129,8 @@ static size_t generate_fullscreen_hints(screen_t scr, struct hint *hints)
 					hint->y = y_offset + orow * (h + rowgap);
 					hint->w = w;
 					hint->h = h;
+					hint->tw = tw;
+					hint->th = th;
 					hint->label[0] = mchars[macro_row * mcols + macro_col];
 					hint->label[1] = schars[micro_row * scols + micro_col];
 					hint->label[2] = 0;
@@ -275,6 +279,8 @@ static int sift()
 			hints[n].y = y + (h + gap) * row;
 			hints[n].w = w;
 			hints[n].h = h;
+			hints[n].tw = w;
+			hints[n].th = h;
 			hints[n].label[0] = chars[row * cols + col];
 			hints[n].label[1] = 0;
 			n++;
@@ -313,6 +319,8 @@ int hintspec_mode()
 
 		hints[n].w = w;
 		hints[n].h = h;
+		hints[n].tw = w;
+		hints[n].th = h;
 		hints[n].x -= w/2;
 		hints[n].y -= h/2;
 
@@ -363,6 +371,8 @@ int history_hint_mode()
 	for (i = 0; i < n; i++) {
 		hints[i].w = w;
 		hints[i].h = h;
+		hints[i].tw = w;
+		hints[i].th = h;
 
 		hints[i].x = ents[i].x - w/2;
 		hints[i].y = ents[i].y - h/2;
