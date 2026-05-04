@@ -53,6 +53,12 @@ int mode_loop(int initial_mode, int oneshot, int record_history)
 		case MODE_HINT: {
 			int btn = full_hint_mode(mode == MODE_HINT2);
 
+			if (btn == -2) {
+				/* Shift held in sift — enter normal mode for nudge */
+				ev = NULL;
+				mode = MODE_NORMAL;
+				break;
+			}
 			if (btn < 0)
 				goto exit;
 			if (btn > 0) {

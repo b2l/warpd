@@ -184,7 +184,7 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 			if (len)
 				buf[len - 1] = 0;
 		} else {
-			const char *name = input_event_tostr(ev);
+			const char *name = platform->input_lookup_name(ev->code, 0);
 
 			if (!name || name[1])
 				continue;
@@ -235,6 +235,10 @@ static int hint_selection(screen_t scr, struct hint *_hints, size_t _nr_hints)
 
 			platform->mouse_move(scr, nx, ny);
 			strcpy(last_selected_hint, buf);
+
+			/* Shift held → nudge mode (no auto-click) */
+			if (ev->mods & PLATFORM_MOD_SHIFT)
+				rc = -2;
 			break;
 		} else if (nr_matched == 0) {
 			break;
