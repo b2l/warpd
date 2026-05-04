@@ -11,13 +11,22 @@ int mode_loop(int initial_mode, int oneshot, int record_history)
 		config_input_whitelist(NULL, 0);
 
 		switch (mode) {
-		case MODE_HISTORY:
-			if (history_hint_mode() < 0)
-				goto exit;
+		case MODE_HISTORY: {
+			int btn = history_hint_mode();
 
+			if (btn < 0)
+				goto exit;
+			if (btn > 0) {
+				platform->mouse_click(btn);
+				if (oneshot) {
+					rc = btn;
+					goto exit;
+				}
+			}
 			ev = NULL;
 			mode = MODE_NORMAL;
 			break;
+		}
 		case MODE_HINTSPEC:
 			hintspec_mode();
 			break;
@@ -34,9 +43,6 @@ int mode_loop(int initial_mode, int oneshot, int record_history)
 				mode = MODE_GRID;
 			else if (config_input_match(ev, "screen"))
 				mode = MODE_SCREEN_SELECTION;
-			else if ((rc = config_input_match(ev, "oneshot_buttons")) || !ev) {
-				goto exit;
-			}
 			else if (config_input_match(ev, "exit") || !ev) {
 				rc = 0;
 				goto exit;
@@ -44,13 +50,32 @@ int mode_loop(int initial_mode, int oneshot, int record_history)
 
 			break;
 		case MODE_HINT2:
-		case MODE_HINT:
-			if (full_hint_mode(mode == MODE_HINT2) < 0)
-				goto exit;
+		case MODE_HINT: {
+			int btn = full_hint_mode(mode == MODE_HINT2);
 
+			if (btn == -2) {
+				/* Shift held in sift — enter normal mode for nudge */
+				ev = NULL;
+				mode = MODE_NORMAL;
+				break;
+			}
+			if (btn < 0)
+				goto exit;
+			if (btn > 0) {
+				platform->mouse_click(btn);
+				rc = btn;
+				goto exit;
+			}
+			if (mode == MODE_HINT2) {
+				/* Sift complete — auto left-click */
+				platform->mouse_click(1);
+				rc = 1;
+				goto exit;
+			}
 			ev = NULL;
 			mode = MODE_NORMAL;
 			break;
+		}
 		case MODE_GRID:
 			ev = grid_mode();
 			if (config_input_match(ev, "grid_exit"))

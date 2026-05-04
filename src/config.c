@@ -31,10 +31,8 @@ static struct {
 	{ "copy_and_exit", "c", "Send the copy key and exit (useful in combination with v).", OPT_KEY },
 	{ "accelerator", "a", "Increase the acceleration of the pointer while held.", OPT_KEY },
 	{ "decelerator", "d", "Decrease the speed of the pointer while held.", OPT_KEY },
-	{ "buttons", "m , .",  "A space separated list of mouse buttons (2 is middle click).", OPT_BUTTON },
+	{ "buttons", "space S-space C-space",  "A space separated list of mouse buttons (2 is middle click).", OPT_BUTTON },
 	{ "drag_button", "1", "The mouse buttton used for dragging.", OPT_INT },
-	{ "oneshot_buttons", "n - /", "Oneshot mouse buttons (deactivate on click).", OPT_BUTTON },
-
 	{ "print", "p", "Print the current mouse coordinates to stdout (useful for scripts).", OPT_KEY },
 	{ "history", ";", "Activate hint history mode while in normal mode.", OPT_KEY },
 	{ "hint", "x", "Activate hint mode while in normal mode (mnemonic: x marks the spot?).", OPT_KEY },
@@ -64,7 +62,6 @@ static struct {
 	{ "decelerator_speed", "50", "Pointer speed while decelerator is depressed.", OPT_INT },
 	{ "acceleration", "700", "Pointer acceleration in pixels/second^2.", OPT_INT },
 	{ "accelerator_acceleration", "2900", "Pointer acceleration while the accelerator is depressed.", OPT_INT },
-	{ "oneshot_timeout", "300", "The length of time in milliseconds to wait for a second click after a oneshot key has been pressed.", OPT_INT },
 	{ "hist_hint_size", "2", "History hint size as a percentage of screen height.", OPT_INT },
 	{ "grid_nr", "2", "The number of rows in the grid.", OPT_INT },
 	{ "grid_nc", "2", "The number of columns in the grid.", OPT_INT },
@@ -91,7 +88,8 @@ static struct {
 
 	{ "hint_bgcolor", "#1c1c1e", "The background hint color.", OPT_STRING },
 	{ "hint_fgcolor", "#a1aba7", "The foreground hint color.", OPT_STRING },
-	{ "hint_chars", "abcdefghijklmnopqrstuvwxyz", "The character set from which hints are generated. The total number of hints is the square of the size of this string. It may be desirable to increase this for larger screens or trim it to increase gaps between hints.", OPT_STRING },
+	{ "hint_layout", "aoeuidhtns", "Space-separated rows defining the hint grid layout. Each row must have equal length. Character positions map spatially to screen positions.", OPT_STRING },
+	{ "hint_sub_layout", "f g c r l d h t n s b m w v z", "Space-separated rows for the second character within each hint macro-cell. Must have equal-length rows.", OPT_STRING },
 	{ "hint_font", "Arial", "The font name used by hints. Note: This is platform specific, in X it corresponds to a valid xft font name, on macos it corresponds to a postscript name.", OPT_STRING },
 
 	{ "hint_size", "20", "Hint size (range: 1-1000)", OPT_INT },
@@ -101,10 +99,9 @@ static struct {
 	{ "hint_undo", "backspace", "undo last selection step in one of the hint based modes.", OPT_KEY },
 	{ "hint_undo_all", "C-u", "undo all selection steps in one of the hint based modes.", OPT_KEY },
 
-	{ "hint2_chars", "hjkl;asdfgqwertyuiopzxcvb", "The character set used for the second hint selection, should consist of at least hint2_grid_size^2 characters.", OPT_STRING },
+	{ "hint2_layout", "',.pyfgcrl aoeuidhtns ;qjkxbmwvz", "Space-separated rows defining the second-pass hint grid layout. Each row must have equal length.", OPT_STRING },
 	{ "hint2_size", "20", "The size of hints in the secondary grid (range: 1-1000).", OPT_INT },
 	{ "hint2_gap_size", "1", "The spacing between hints in the secondary grid. (range: 1-1000)", OPT_INT },
-	{ "hint2_grid_size", "3", "The size of the secondary grid.", OPT_INT },
 
 	{ "screen_chars", "jkl;asdfg", "The characters used for screen selection.", OPT_STRING },
 
