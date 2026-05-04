@@ -88,8 +88,8 @@ static struct {
 
 	{ "hint_bgcolor", "#1c1c1e", "The background hint color.", OPT_STRING },
 	{ "hint_fgcolor", "#a1aba7", "The foreground hint color.", OPT_STRING },
-	{ "hint_layout", "',.py aoeui ;qjkx fgcrl dhtns bmwvz", "Space-separated rows defining the hint grid layout. Each row must have equal length. Character positions map spatially to screen positions.", OPT_STRING },
-	{ "hint_sub_layout", "fgcrl dhtns bmwvz", "Space-separated rows for the second character within each hint macro-cell. Must have equal-length rows.", OPT_STRING },
+	{ "hint_layout", "aoeuidhtns", "Space-separated rows defining the hint grid layout. Each row must have equal length. Character positions map spatially to screen positions.", OPT_STRING },
+	{ "hint_sub_layout", "f g c r l d h t n s b m w v z", "Space-separated rows for the second character within each hint macro-cell. Must have equal-length rows.", OPT_STRING },
 	{ "hint_font", "Arial", "The font name used by hints. Note: This is platform specific, in X it corresponds to a valid xft font name, on macos it corresponds to a postscript name.", OPT_STRING },
 
 	{ "hint_size", "20", "Hint size (range: 1-1000)", OPT_INT },

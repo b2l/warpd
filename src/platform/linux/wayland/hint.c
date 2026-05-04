@@ -64,7 +64,7 @@ void way_hint_draw(struct screen *scr, struct hint *hints, size_t n)
 		/* Background fill (semi-transparent to see through) */
 		way_hex_to_rgba(bgcolor, &r, &g, &b, &a);
 		cairo_set_source_rgba(cr, r / 255.0, g / 255.0, b / 255.0,
-				      0.2 * dim);
+				      0.6 * dim);
 		cairo_rectangle(cr, hints[i].x, hints[i].y, hints[i].w,
 				hints[i].h);
 		cairo_fill(cr);
