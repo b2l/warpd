@@ -106,8 +106,6 @@ void surface_show(struct surface *sfc);
 void way_run(void (*init)(void));
 void way_input_grab_keyboard();
 void way_input_ungrab_keyboard();
-void way_input_suspend_keyboard();
-void way_input_resume_keyboard();
 struct input_event *way_input_next_event(int timeout);
 uint8_t way_input_lookup_code(const char *name, int *shifted);
 const char *way_input_lookup_name(uint8_t code, int shifted);
@@ -130,5 +128,18 @@ void way_copy_selection();
 void way_commit();
 void way_init();
 void init_input();
+
+/* evdev.c */
+int evdev_grab(void);
+void evdev_ungrab(void);
+int evdev_next_event(int timeout, uint8_t *code, uint8_t *pressed);
+
+/* uinput.c */
+int uinput_init(void);
+void uinput_destroy(void);
+void uinput_click(int btn);
+void uinput_mouse_down(int btn);
+void uinput_mouse_up(int btn);
+void uinput_scroll(int direction);
 
 #endif
