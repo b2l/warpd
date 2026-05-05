@@ -65,7 +65,7 @@ void destroy_surface(struct surface *sfc)
  * of displaying content on the screen (there is no show/hide) and should be considered a cheap operation
  * which operates on a persistent shared buffer (memory pool). */
 
-struct surface *create_surface(struct screen *scr, int x, int y, int w, int h, int capture_input)
+struct surface *create_surface(struct screen *scr, int x, int y, int w, int h)
 {
 	struct surface *sfc = calloc(1, sizeof (struct surface));
 
@@ -104,23 +104,9 @@ struct surface *create_surface(struct screen *scr, int x, int y, int w, int h, i
 
 	sfc->configured = 0;
 
-	if (capture_input) {
-		zwlr_layer_surface_v1_set_keyboard_interactivity(sfc->wl_layer_surface,
-								  ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
-	}
-
 	wl_surface_commit(sfc->wl_surface);
 
 	return sfc;
-}
-
-void surface_set_keyboard_interactivity(struct surface *sfc, int exclusive)
-{
-	zwlr_layer_surface_v1_set_keyboard_interactivity(sfc->wl_layer_surface,
-							 exclusive
-							 ? ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE
-							 : ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE);
-	wl_surface_commit(sfc->wl_surface);
 }
 
 void surface_set_input_passthrough(struct surface *sfc)

@@ -99,7 +99,7 @@ void way_hint_draw(struct screen *scr, struct hint *hints, size_t n)
 		}
 	}
 
-	scr->hints = create_surface(scr, 0, 0, scr->w, scr->h, 0);
+	scr->hints = create_surface(scr, 0, 0, scr->w, scr->h);
 	surface_set_input_passthrough(scr->hints);
 }
 
