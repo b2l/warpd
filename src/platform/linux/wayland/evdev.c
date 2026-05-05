@@ -104,16 +104,19 @@ int evdev_next_event(int timeout, uint8_t *code, uint8_t *pressed)
 	struct pollfd pfds[MAX_KEYBOARDS];
 	int i;
 
-	for (i = 0; i < nr_keyboards; i++) {
-		pfds[i].fd = kbd_fds[i];
-		pfds[i].events = POLLIN;
-	}
+	while (1) {
+		for (i = 0; i < nr_keyboards; i++) {
+			pfds[i].fd = kbd_fds[i];
+			pfds[i].events = POLLIN;
+		}
 
-	if (poll(pfds, nr_keyboards, timeout) <= 0)
-		return 0;
+		if (poll(pfds, nr_keyboards, timeout ? timeout : -1) <= 0)
+			return 0;
 
-	for (i = 0; i < nr_keyboards; i++) {
-		if (pfds[i].revents & POLLIN) {
+		for (i = 0; i < nr_keyboards; i++) {
+			if (!(pfds[i].revents & POLLIN))
+				continue;
+
 			struct input_event ev;
 
 			if (read(kbd_fds[i], &ev, sizeof(ev)) != sizeof(ev))
@@ -122,6 +125,7 @@ int evdev_next_event(int timeout, uint8_t *code, uint8_t *pressed)
 			if (ev.type != EV_KEY)
 				continue;
 
+			/* value: 0=release, 1=press, 2=repeat */
 			if (ev.value > 1)
 				continue;
 
@@ -130,6 +134,4 @@ int evdev_next_event(int timeout, uint8_t *code, uint8_t *pressed)
 			return 1;
 		}
 	}
-
-	return 0;
 }

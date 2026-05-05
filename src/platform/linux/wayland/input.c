@@ -111,13 +111,33 @@ void way_input_ungrab_keyboard()
 	evdev_ungrab();
 }
 
+static void wl_dispatch_nonblock(void)
+{
+	struct pollfd pfd = {
+		.fd = wl_display_get_fd(wl.dpy),
+		.events = POLLIN,
+	};
+
+	wl_display_flush(wl.dpy);
+
+	if (poll(&pfd, 1, 0) > 0)
+		wl_display_dispatch(wl.dpy);
+	else
+		wl_display_dispatch_pending(wl.dpy);
+}
+
 struct input_event *way_input_next_event(int timeout)
 {
 	static struct input_event ev;
 	uint8_t code, pressed;
 
-	if (!evdev_next_event(timeout, &code, &pressed))
-		return NULL;
+	wl_dispatch_nonblock();
+
+	while (!evdev_next_event(timeout ? timeout : 10, &code, &pressed)) {
+		if (timeout)
+			return NULL;
+		wl_dispatch_nonblock();
+	}
 
 	update_mods(way_input_lookup_name(code, 0), pressed);
 
