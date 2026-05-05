@@ -100,6 +100,11 @@ static struct wl_keyboard_listener wl_keyboard_listener = {
 void way_input_grab_keyboard()
 {
 	active_mods = 0;
+
+	/* Flush surface creation requests — they'll be configured
+	 * asynchronously via wl_dispatch_nonblock() in next_event. */
+	wl_display_flush(wl.dpy);
+
 	if (evdev_grab() < 0) {
 		fprintf(stderr, "fatal: failed to grab keyboard via evdev\n");
 		exit(1);

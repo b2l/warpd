@@ -55,8 +55,6 @@ int uinput_init(void)
 		return -1;
 	}
 
-	usleep(200000);
-
 	return 0;
 }
 

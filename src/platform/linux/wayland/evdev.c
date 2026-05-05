@@ -5,6 +5,7 @@
 #include <poll.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
@@ -14,70 +15,115 @@
 static int kbd_fds[MAX_KEYBOARDS];
 static int nr_keyboards = 0;
 
-static int is_keyboard(int fd)
+/*
+ * Check if a device has KEY_A..KEY_Z by reading sysfs capabilities.
+ * This avoids opening the device fd, which can be slow for some devices.
+ */
+static int sysfs_is_keyboard(const char *event_name)
 {
-	unsigned long evbits[((EV_MAX + 1) + 31) / 32] = {0};
-	unsigned long keybits[((KEY_MAX + 1) + 31) / 32] = {0};
-	int i;
+	char path[280];
+	char buf[512];
+	unsigned long keys[((KEY_MAX + 1) + 63) / 64] = {0};
+	int fd, n, i, word;
 
-	if (ioctl(fd, EVIOCGBIT(0, sizeof(evbits)), evbits) < 0)
+	snprintf(path, sizeof(path),
+		 "/sys/class/input/%s/device/capabilities/key", event_name);
+
+	fd = open(path, O_RDONLY);
+	if (fd < 0)
 		return 0;
 
-	if (!(evbits[EV_KEY / 32] & (1u << (EV_KEY % 32))))
+	n = read(fd, buf, sizeof(buf) - 1);
+	close(fd);
+
+	if (n <= 0)
 		return 0;
 
-	if (ioctl(fd, EVIOCGBIT(EV_KEY, sizeof(keybits)), keybits) < 0)
-		return 0;
+	buf[n] = 0;
+
+	/*
+	 * The capabilities file contains space-separated hex words,
+	 * most significant first. Parse from right to left.
+	 */
+	word = 0;
+	for (i = n - 1; i >= 0; i--) {
+		if (buf[i] == ' ' || buf[i] == '\n') {
+			buf[i] = 0;
+			continue;
+		}
+
+		/* Find start of this hex word */
+		int start = i;
+		while (start > 0 && buf[start - 1] != ' '
+		       && buf[start - 1] != '\n' && buf[start - 1] != 0)
+			start--;
+
+		if (word < (int)(sizeof(keys) / sizeof(keys[0])))
+			keys[word] = strtoul(&buf[start], NULL, 16);
+		word++;
+		i = start;
+	}
 
 	for (i = KEY_A; i <= KEY_Z; i++) {
-		if (!(keybits[i / 32] & (1u << (i % 32))))
+		if (!(keys[i / 64] & (1UL << (i % 64))))
 			return 0;
 	}
 
 	return 1;
 }
 
-int evdev_grab(void)
+static char kbd_paths[MAX_KEYBOARDS][280];
+static int nr_kbd_paths = 0;
+
+void evdev_scan(void)
 {
 	struct dirent *ent;
 	DIR *dir;
-	char path[280];
 
-	nr_keyboards = 0;
+	nr_kbd_paths = 0;
 
-	dir = opendir("/dev/input");
+	dir = opendir("/sys/class/input");
 	if (!dir) {
-		perror("evdev: opendir /dev/input");
-		return -1;
+		perror("evdev: opendir /sys/class/input");
+		return;
 	}
 
 	while ((ent = readdir(dir))) {
-		int fd;
-
 		if (strncmp(ent->d_name, "event", 5) != 0)
 			continue;
 
-		snprintf(path, sizeof(path), "/dev/input/%s", ent->d_name);
-		fd = open(path, O_RDONLY | O_NONBLOCK);
-		if (fd < 0)
-			continue;
+		if (sysfs_is_keyboard(ent->d_name)) {
+			snprintf(kbd_paths[nr_kbd_paths],
+				 sizeof(kbd_paths[0]),
+				 "/dev/input/%s", ent->d_name);
+			nr_kbd_paths++;
 
-		if (is_keyboard(fd)) {
-			if (ioctl(fd, EVIOCGRAB, 1) < 0) {
-				perror("evdev: EVIOCGRAB");
-				close(fd);
-				continue;
-			}
-
-			kbd_fds[nr_keyboards++] = fd;
-			if (nr_keyboards >= MAX_KEYBOARDS)
+			if (nr_kbd_paths >= MAX_KEYBOARDS)
 				break;
-		} else {
-			close(fd);
 		}
 	}
 
 	closedir(dir);
+}
+
+int evdev_grab(void)
+{
+	int i;
+
+	nr_keyboards = 0;
+
+	for (i = 0; i < nr_kbd_paths; i++) {
+		int fd = open(kbd_paths[i], O_RDONLY | O_NONBLOCK);
+		if (fd < 0)
+			continue;
+
+		if (ioctl(fd, EVIOCGRAB, 1) < 0) {
+			close(fd);
+			continue;
+		}
+
+		kbd_fds[nr_keyboards++] = fd;
+	}
 
 	if (nr_keyboards == 0) {
 		fprintf(stderr, "evdev: no keyboards found\n");

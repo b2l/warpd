@@ -129,6 +129,7 @@ void way_init();
 void init_input();
 
 /* evdev.c */
+void evdev_scan(void);
 int evdev_grab(void);
 void evdev_ungrab(void);
 int evdev_next_event(int timeout, uint8_t *code, uint8_t *pressed);

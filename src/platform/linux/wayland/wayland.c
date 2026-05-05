@@ -187,6 +187,7 @@ void wayland_init(struct platform *platform)
 {
 	way_init();
 	uinput_init();
+	evdev_scan();
 
 	platform->monitor_file = way_monitor_file;
 
