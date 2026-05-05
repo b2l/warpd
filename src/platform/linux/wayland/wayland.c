@@ -13,11 +13,6 @@
 
 static uint8_t btn_state[3] = {0};
 
-/*
- * Delay (microseconds) for the compositor to process click side-effects
- * (e.g. workspace switches) before reclaiming keyboard exclusivity.
- */
-#define CLICK_SETTLE_DELAY_US 50000
 
 static struct {
 	const char *name;
@@ -115,58 +110,21 @@ void way_mouse_move(struct screen *scr, int x, int y)
 	wl_display_flush(wl.dpy);
 }
 
-#define normalize_btn(btn) \
-	switch (btn) { \
-		case 1: btn = 272;break; \
-		case 2: btn = 274;break; \
-		case 3: btn = 273;break; \
-	}
-
-/*
- * Note: mouse_down/mouse_up do not suspend keyboard interactivity.
- * They are used for drag operations where the caller manages the
- * keyboard grab lifecycle independently.
- */
 void way_mouse_down(int btn)
 {
-	assert(btn < (int)(sizeof btn_state / sizeof btn_state[0]));
 	btn_state[btn-1] = 1;
-	normalize_btn(btn);
-	zwlr_virtual_pointer_v1_button(wl.ptr, 0, btn, 1);
+	uinput_mouse_down(btn);
 }
 
 void way_mouse_up(int btn)
 {
-	assert(btn < (int)(sizeof btn_state / sizeof btn_state[0]));
 	btn_state[btn-1] = 0;
-	normalize_btn(btn);
-	zwlr_virtual_pointer_v1_button(wl.ptr, 0, btn, 0);
+	uinput_mouse_up(btn);
 }
 
 void way_mouse_click(int btn)
 {
-	normalize_btn(btn);
-
-	/*
-	 * Hyprland routes virtual pointer events to the keyboard-exclusive
-	 * surface. Temporarily drop keyboard exclusivity so the click
-	 * reaches the target window, without destroying/recreating the
-	 * surface (which causes workspace bounce on Hyprland).
-	 */
-	way_input_suspend_keyboard();
-
-	zwlr_virtual_pointer_v1_button(wl.ptr, 0, btn, 1);
-	zwlr_virtual_pointer_v1_button(wl.ptr, 0, btn, 0);
-	zwlr_virtual_pointer_v1_frame(wl.ptr);
-	wl_display_flush(wl.dpy);
-
-	/*
-	 * Hyprland needs time to process actions triggered by the click
-	 * (e.g. workspace switches) before we reclaim keyboard exclusivity,
-	 * otherwise the new focus steal bounces back to the old workspace.
-	 */
-	usleep(CLICK_SETTLE_DELAY_US);
-	way_input_resume_keyboard();
+	uinput_click(btn);
 }
 
 void way_mouse_get_position(struct screen **scr, int *x, int *y)
@@ -190,16 +148,8 @@ void way_mouse_hide()
 
 void way_scroll(int direction)
 {
-	//TODO: add horizontal scroll
 	direction = direction == SCROLL_DOWN ? 1 : -1;
-
-	zwlr_virtual_pointer_v1_axis_discrete(wl.ptr, 0, 0,
-					      wl_fixed_from_int(15*direction),
-					      direction);
-
-	zwlr_virtual_pointer_v1_frame(wl.ptr);
-
-	wl_display_flush(wl.dpy);
+	uinput_scroll(direction);
 }
 
 void way_commit()
@@ -223,17 +173,18 @@ void way_monitor_file(const char *path) { UNIMPLEMENTED }
 static void cleanup()
 {
 	if (btn_state[0])
-		zwlr_virtual_pointer_v1_button(wl.ptr, 0, 272, 0);
+		uinput_mouse_up(1);
 	if (btn_state[1])
-		zwlr_virtual_pointer_v1_button(wl.ptr, 0, 274, 0);
+		uinput_mouse_up(2);
 	if (btn_state[2])
-		zwlr_virtual_pointer_v1_button(wl.ptr, 0, 273, 0);
-	wl_display_flush(wl.dpy);
+		uinput_mouse_up(3);
+	uinput_destroy();
 }
 
 void wayland_init(struct platform *platform)
 {
 	way_init();
+	uinput_init();
 
 	platform->monitor_file = way_monitor_file;
 
