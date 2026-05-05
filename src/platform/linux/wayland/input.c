@@ -100,7 +100,10 @@ static struct wl_keyboard_listener wl_keyboard_listener = {
 void way_input_grab_keyboard()
 {
 	active_mods = 0;
-	evdev_grab();
+	if (evdev_grab() < 0) {
+		fprintf(stderr, "fatal: failed to grab keyboard via evdev\n");
+		exit(1);
+	}
 }
 
 void way_input_ungrab_keyboard()

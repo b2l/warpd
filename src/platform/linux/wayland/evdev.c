@@ -41,7 +41,7 @@ int evdev_grab(void)
 {
 	struct dirent *ent;
 	DIR *dir;
-	char path[64];
+	char path[280];
 
 	nr_keyboards = 0;
 

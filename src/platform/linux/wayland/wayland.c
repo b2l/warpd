@@ -112,12 +112,14 @@ void way_mouse_move(struct screen *scr, int x, int y)
 
 void way_mouse_down(int btn)
 {
+	assert(btn >= 1 && btn <= (int)(sizeof btn_state / sizeof btn_state[0]));
 	btn_state[btn-1] = 1;
 	uinput_mouse_down(btn);
 }
 
 void way_mouse_up(int btn)
 {
+	assert(btn >= 1 && btn <= (int)(sizeof btn_state / sizeof btn_state[0]));
 	btn_state[btn-1] = 0;
 	uinput_mouse_up(btn);
 }
